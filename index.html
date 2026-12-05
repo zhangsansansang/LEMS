@@ -17,6 +17,7 @@
       <button id="btnSync">🔄 更新同步</button>
       <button id="btnExport">📤 导出物料</button>
       <button id="btnExportBorrow">📋 导出借出</button>
+      <button id="btnExportCabinetPdf">🖨️ 柜位 PDF</button>
       <button id="btnAdd">➕ 新增入库</button>
       <button id="btnSettings">⚙️ 设置</button>
     </div>
@@ -25,6 +26,7 @@
   <div class="filter-bar">
     <label>筛选：</label>
     <select id="categoryFilter"></select>
+    <select id="cabinetFilter"><option value="全部">全部柜号</option></select>
     <input type="search" id="searchBox" placeholder="搜索物料名称 / 描述 / 编码...">
     <span id="modeBadge" class="badge"></span>
   </div>
@@ -34,7 +36,7 @@
       <table id="materialsTable">
         <thead>
           <tr>
-            <th>物料描述</th><th>数量</th><th>存放位置</th><th>分类</th><th>借出状态</th><th>备注</th><th>操作</th>
+            <th>物料描述</th><th>数量</th><th>柜号（可直接修改）</th><th>分类</th><th>借出状态</th><th>备注</th><th>操作</th>
           </tr>
         </thead>
         <tbody></tbody>
