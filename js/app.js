@@ -135,10 +135,19 @@ function renderTable() {
 function renderFilter() {
   const sel = $("categoryFilter");
   const cats = engine.getAllCategories(data);
-  const current = currentFilter;
   sel.innerHTML = ["全部", ...cats].map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-  if (cats.includes(current) || current === "全部") sel.value = current;
-  else sel.value = "全部";
+  sel.value = cats.includes(currentFilter) || currentFilter === "全部" ? currentFilter : "全部";
+
+  const cabinetSel = $("cabinetFilter");
+  const cabinets = [...new Set(data.materials.map((m) => String(m.location || "").trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "zh-CN", { numeric: true }));
+  const options = ["全部", "未分配柜号", ...cabinets];
+  cabinetSel.innerHTML = [
+    '<option value="全部">全部柜号</option>',
+    '<option value="未分配柜号">未分配柜号</option>',
+    ...cabinets.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`)
+  ].join("");
+  cabinetSel.value = options.includes(currentCabinetFilter) ? currentCabinetFilter : "全部";
 }
 
 function renderStats() {
@@ -430,7 +439,7 @@ function exportCabinetPdf() {
   win.document.open();
   win.document.write(buildCabinetPrintHtml(data, selected));
   win.document.close();
-  win.onload = () => { win.focus(); win.print(); };
+  setTimeout(() => { win.focus(); win.print(); }, 300);
 }
 
 function todayCn() {
