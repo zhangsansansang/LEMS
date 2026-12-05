@@ -3,6 +3,7 @@ import { CONFIG, DEFAULT_PASSWORD_HASH, HELP_TEXT } from "./config.js";
 import { parseOperation } from "./parser.js";
 import { classify } from "./classifier.js";
 import * as engine from "./engine.js";
+import { buildCabinetPrintHtml, getCabinetSummary } from "./cabinet.js";
 import { GitHubStore, LocalStorageStore } from "./store.js";
 
 const XLSX = globalThis.XLSX;
@@ -11,6 +12,7 @@ const XLSX = globalThis.XLSX;
 let store;
 let data; // { passwordHash, materials, borrows, logs }
 let currentFilter = "全部";
+let currentCabinetFilter = "全部";
 let searchText = "";
 
 // 当前弹窗针对的物料名（用于借出/归还/报废）
@@ -92,6 +94,7 @@ function esc(s) {
 function filteredMaterials() {
   let list = data.materials;
   if (currentFilter !== "全部") list = list.filter((m) => m.category === currentFilter);
+  if (currentCabinetFilter !== "全部") list = list.filter((m) => (m.location || "未分配柜号") === currentCabinetFilter);
   if (searchText) {
     const q = searchText.toLowerCase();
     list = list.filter((m) =>
@@ -114,7 +117,7 @@ function renderTable() {
     return `<tr class="${cls}">
       <td>${esc(m.description || m.name)}</td>
       <td>${qty}</td>
-      <td>${esc(m.location)}</td>
+      <td><input class="cabinet-cell" data-id="${esc(m.id)}" value="${esc(m.location || "")}" placeholder="未分配" aria-label="柜号"></td>
       <td>${esc(m.category)}</td>
       <td>${esc(status)}</td>
       <td>${esc(m.remark)}</td>
@@ -418,6 +421,18 @@ function exportBorrows() {
   XLSX.writeFile(wb, "借出记录.xlsx");
 }
 
+function exportCabinetPdf() {
+  const summary = getCabinetSummary(data);
+  if (!summary.length) { toast("暂无物料数据，无法生成柜位清单", "error"); return; }
+  const selected = currentCabinetFilter === "全部" ? "" : currentCabinetFilter;
+  const win = window.open("", "_blank");
+  if (!win) { toast("浏览器拦截了打印窗口，请允许本站弹出窗口", "error"); return; }
+  win.document.open();
+  win.document.write(buildCabinetPrintHtml(data, selected));
+  win.document.close();
+  win.onload = () => { win.focus(); win.print(); };
+}
+
 function todayCn() {
   const d = new Date();
   return `${d.getMonth() + 1}月${d.getDate()}日`;
@@ -437,6 +452,23 @@ function bindEvents() {
   });
 
   // 筛选 / 搜索
+  $("cabinetFilter").addEventListener("change", (e) => {
+    currentCabinetFilter = e.target.value;
+    renderTable(); renderStats();
+  });
+  $("materialsTable").querySelector("tbody").addEventListener("change", async (e) => {
+    const input = e.target.closest(".cabinet-cell");
+    if (!input) return;
+    const material = data.materials.find(m => m.id === input.dataset.id);
+    if (!material) return;
+    const cabinet = input.value.trim();
+    try {
+      await commit(d => { const target = d.materials.find(m => m.id === input.dataset.id); if (target) target.location = cabinet; });
+      toast(cabinet ? `已将「${material.name}」分配至 ${cabinet}` : `已清空「${material.name}」的柜号`);
+    } catch (err) { toast(err.message, "error"); input.value = material.location || ""; }
+    renderAll();
+  });
+
   $("categoryFilter").addEventListener("change", (e) => {
     currentFilter = e.target.value;
     renderTable();
@@ -467,6 +499,7 @@ function bindEvents() {
   });
   $("btnExport").addEventListener("click", exportMaterials);
   $("btnExportBorrow").addEventListener("click", exportBorrows);
+  $("btnExportCabinetPdf").addEventListener("click", exportCabinetPdf);
   $("btnAdd").addEventListener("click", openAdd);
   $("btnSettings").addEventListener("click", openSettings);
 
