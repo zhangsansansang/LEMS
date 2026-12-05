@@ -154,7 +154,7 @@ const COLUMN_ALIASES = {
   model: ["型号", "规格型号", "物料型号"],
   spec: ["规格", "参数", "技术参数"],
   quantity: ["数量", "现有数量", "库存数量", "申请数量", "可用量"],
-  location: ["存放位置", "位置", "库位", "仓库"],
+  location: ["柜号", "存放柜号", "存放位置", "位置", "库位", "仓库"],
   remark: ["备注", "说明", "附注", "注释"],
 };
 
@@ -226,7 +226,7 @@ export function importExcelRows(state, rows, mode = "append") {
         existing.description = item.description;
         existing.model = item.model;
         existing.spec = item.spec;
-        existing.location = item.location;
+        if (item.location) existing.location = item.location; // 空白导入不覆盖已维护柜号
         existing.remark = item.remark;
         existing.code = item.code;
         existing.category = classify(item.name, item.description);
